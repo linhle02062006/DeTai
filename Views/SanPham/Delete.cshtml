@@ -1,0 +1,67 @@
+@model QuanLyDonHang.Models.SanPham
+@{
+    ViewBag.Title = "Xóa sản phẩm";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="page-header">
+    <h2 class="page-title">
+        <i class="bi bi-trash text-danger"></i> Xóa sản phẩm
+    </h2>
+    <a href="@Url.Action("Index")" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-1"></i> Xác nhận xóa sản phẩm</h5>
+            </div>
+            <div class="card-body">
+                @if (TempData["Loi"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["Loi"]</div>
+                }
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-circle me-1"></i>
+                    Bạn có chắc muốn xóa sản phẩm này? Hành động không thể hoàn tác.
+                </div>
+
+                <table class="table table-bordered">
+                    <tr>
+                        <th class="bg-light" style="width: 40%;">Mã SP</th>
+                        <td><span class="badge bg-dark">#@Model.MaSP</span></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-light">Tên sản phẩm</th>
+                        <td><strong>@Model.TenSP</strong></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-light">Giá</th>
+                        <td class="text-primary fw-bold">@Model.Gia.Value.ToString("N0")đ</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-light">Tồn kho</th>
+                        <td>@Model.SoLuongTon</td>
+                    </tr>
+                </table>
+
+                @using (Html.BeginForm("Delete", "SanPham", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.MaSP)
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        @Html.ActionLink("Hủy", "Index", null, new { @class = "btn btn-secondary" })
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Xác nhận xóa
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

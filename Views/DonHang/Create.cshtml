@@ -1,0 +1,411 @@
+@model QuanLyDonHang.Models.DonHang
+@{
+    ViewBag.Title = "Tạo đơn hàng mới";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* Shopify Inspired Dark Theme */
+    body {
+        background-color: #000000 !important;
+        color: #FFFFFF !important;
+        font-family: 'Inter', 'Helvetica Neue', sans-serif;
+    }
+    .page-title {
+        color: #FFFFFF !important;
+        font-weight: 330;
+        letter-spacing: -0.5px;
+    }
+    .cohere-canvas {
+        background-color: #000000;
+        padding: 20px;
+    }
+    .cohere-card {
+        background-color: #02090A;
+        border-radius: 12px;
+        box-shadow: rgba(0,0,0,0.1) 0px 0px 0px 1px, rgba(0,0,0,0.1) 0px 2px 2px, rgba(0,0,0,0.1) 0px 4px 4px, rgba(0,0,0,0.1) 0px 8px 8px, rgba(255,255,255,0.03) 0px 1px 0px inset;
+        border: 1px solid #1E2C31;
+        padding: 24px;
+        margin-bottom: 24px;
+        color: #FFFFFF;
+    }
+    .cohere-title {
+        font-family: 'Helvetica Neue', 'Inter', sans-serif;
+        font-weight: 360;
+        font-size: 24px;
+        letter-spacing: 0.36px;
+        color: #FFFFFF;
+        margin-bottom: 20px;
+    }
+    .text-primary {
+        color: #36F4A4 !important;
+    }
+    .cohere-btn-primary {
+        background-color: #FFFFFF;
+        color: #000000;
+        border-radius: 9999px;
+        padding: 12px 26px 12px 16px;
+        font-weight: 500;
+        border: 2px solid transparent;
+        transition: all 0.2s ease;
+    }
+    .cohere-btn-primary:hover {
+        background-color: #f4f4f5;
+        color: #000000;
+    }
+    .cohere-btn-primary:focus {
+        outline: none;
+        border-color: #36F4A4;
+    }
+    .btn-outline-dark {
+        background-color: transparent !important;
+        color: #FFFFFF !important;
+        border: 2px solid #FFFFFF !important;
+        border-radius: 9999px !important;
+    }
+    .btn-outline-dark:hover {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+    }
+    .cohere-input {
+        background-color: #061A1C !important;
+        color: #FFFFFF !important;
+        border-radius: 8px;
+        border: 1px solid #3F3F46 !important;
+        padding: 12px 16px;
+    }
+    .cohere-input:focus {
+        border-color: #36F4A4 !important;
+        box-shadow: 0 0 0 2px rgba(54, 244, 164, 0.2) !important;
+        outline: none;
+    }
+    /* Customize select dropdown options for dark theme */
+    select.cohere-input option {
+        background-color: #061A1C;
+        color: #FFFFFF;
+    }
+    .bank-info-panel {
+        background-color: #061A1C;
+        border: 1px solid #1E2C31;
+        border-radius: 8px;
+        padding: 16px;
+        margin-top: 16px;
+        display: none;
+        color: #A1A1AA;
+    }
+    .bank-info-panel strong {
+        color: #FFFFFF;
+    }
+    .product-row td {
+        vertical-align: middle;
+        color: #A1A1AA;
+        border-bottom-color: #1E2C31;
+    }
+    .product-row td strong {
+        color: #FFFFFF;
+    }
+    .table-light {
+        background-color: #102620 !important;
+        color: #FFFFFF !important;
+    }
+    .table-light th {
+        background-color: #102620 !important;
+        color: #A1A1AA !important;
+        border-bottom: 1px solid #1E2C31 !important;
+        font-weight: 500;
+    }
+    .table-hover tbody tr:hover td {
+        background-color: #061A1C !important;
+        color: #FFFFFF !important;
+    }
+    .text-muted {
+        color: #A1A1AA !important;
+    }
+    hr {
+        border-color: #3F3F46 !important;
+    }
+</style>
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <h2 class="page-title mb-0" style="font-size: 48px;">
+        Tạo đơn hàng
+    </h2>
+    <a href="@Url.Action("Index")" class="btn btn-outline-dark">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+<div class="row">
+    <!-- CỘT TRÁI: THÔNG TIN & SẢN PHẨM -->
+    <div class="col-lg-8">
+        
+        <!-- Khách hàng -->
+        <div class="cohere-card">
+            <h5 class="cohere-title"><i class="bi bi-person text-primary me-2"></i> Khách hàng</h5>
+            <div class="mb-3">
+                <select id="maKH" class="form-select cohere-input">
+                    <option value="">-- Chọn khách hàng --</option>
+                    @if (ViewBag.KhachHangs != null)
+                    {
+                        foreach (QuanLyDonHang.Models.KhachHang kh in ViewBag.KhachHangs)
+                        {
+                            <option value="@kh.MaKH">@kh.TenKH - @kh.DienThoai</option>
+                        }
+                    }
+                </select>
+            </div>
+        </div>
+
+        <!-- Sản phẩm -->
+        <div class="cohere-card">
+            <h5 class="cohere-title"><i class="bi bi-box text-primary me-2"></i> Sản phẩm</h5>
+            <div class="row g-2 mb-4">
+                <div class="col-md-8">
+                    <select id="spMaSP" class="form-select cohere-input">
+                        <option value="">-- Tìm chọn sản phẩm --</option>
+                        @if (ViewBag.SanPhams != null)
+                        {
+                            foreach (QuanLyDonHang.Models.SanPham sp in ViewBag.SanPhams)
+                            {
+                                <option value="@sp.MaSP" data-gia="@(sp.Gia ?? 0)" data-ton="@(sp.SoLuongTon ?? 0)" data-ten="@sp.TenSP">
+                                    @sp.TenSP - @(sp.Gia.HasValue ? sp.Gia.Value.ToString("N0") : "0")đ (Tồn: @(sp.SoLuongTon ?? 0))
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="number" id="spSoLuong" class="form-control cohere-input" min="1" value="1" placeholder="SL" />
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-dark w-100 h-100" style="border-radius: 8px;" onclick="addToList()">
+                        Thêm
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th class="text-center">Số lượng</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-end">Thành tiền</th>
+                            <th class="text-center">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartBody">
+                        <tr id="emptyCart">
+                            <td colspan="5" class="text-center text-muted py-4">Chưa có sản phẩm nào trong đơn hàng.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: THANH TOÁN -->
+    <div class="col-lg-4">
+        <div class="cohere-card">
+            <h5 class="cohere-title"><i class="bi bi-credit-card text-primary me-2"></i> Thanh toán</h5>
+            
+            <div class="d-flex justify-content-between mb-3">
+                <span class="text-muted">Tổng số lượng:</span>
+                <strong id="summaryQty">0</strong>
+            </div>
+            
+            <div class="d-flex justify-content-between mb-3">
+                <span class="text-muted">Tổng tiền:</span>
+                <strong id="summaryTotal" class="text-primary fs-4">0đ</strong>
+            </div>
+
+            <hr class="my-4" style="border-color: #e5e7eb;" />
+
+            <h6 class="mb-3 fw-bold">Phương thức thanh toán</h6>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="payCOD" value="Tiền mặt" checked onchange="toggleBankInfo()">
+                <label class="form-check-label" for="payCOD">
+                    <i class="bi bi-cash-stack text-success"></i> Thanh toán tiền mặt (COD)
+                </label>
+            </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="payBank" value="Chuyển khoản" onchange="toggleBankInfo()">
+                <label class="form-check-label" for="payBank">
+                    <i class="bi bi-bank text-info"></i> Chuyển khoản ngân hàng
+                </label>
+            </div>
+
+            <!-- Panel thông tin ngân hàng -->
+            <div id="bankInfoPanel" class="bank-info-panel">
+                <h6 class="fw-bold mb-2"><i class="bi bi-info-circle"></i> Thông tin chuyển khoản</h6>
+                <p class="mb-1 small">Ngân hàng: <strong>Vietcombank</strong></p>
+                <p class="mb-1 small">Số tài khoản: <strong class="fs-6">0123 456 789</strong></p>
+                <p class="mb-1 small">Chủ tài khoản: <strong>QUAN LY DON HANG</strong></p>
+                <p class="mb-0 small text-danger"><i class="bi bi-exclamation-triangle"></i> Đơn hàng sẽ chuyển sang "Đã thanh toán" sau khi xác nhận.</p>
+            </div>
+
+            <button type="button" class="cohere-btn-primary w-100 mt-4" onclick="submitOrder()" id="btnSubmit">
+                Xác nhận tạo đơn hàng
+            </button>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        var cart = [];
+
+        function addToList() {
+            var maSP = parseInt($('#spMaSP').val());
+            var soLuong = parseInt($('#spSoLuong').val());
+            var option = $('#spMaSP option:selected');
+            
+            if (!maSP) {
+                alert('Vui lòng chọn sản phẩm!');
+                return;
+            }
+            if (!soLuong || soLuong <= 0) {
+                alert('Số lượng phải lớn hơn 0!');
+                return;
+            }
+
+            var tenSP = option.data('ten');
+            var donGia = parseFloat(option.data('gia'));
+            var tonKho = parseInt(option.data('ton'));
+
+            // Check if already in cart
+            var existing = cart.find(x => x.MaSP === maSP);
+            if (existing) {
+                if (existing.SoLuong + soLuong > tonKho) {
+                    alert('Số lượng vượt quá tồn kho (còn ' + tonKho + ')!');
+                    return;
+                }
+                existing.SoLuong += soLuong;
+            } else {
+                if (soLuong > tonKho) {
+                    alert('Số lượng vượt quá tồn kho (còn ' + tonKho + ')!');
+                    return;
+                }
+                cart.push({
+                    MaSP: maSP,
+                    TenSP: tenSP,
+                    SoLuong: soLuong,
+                    DonGia: donGia
+                });
+            }
+
+            // Reset inputs
+            $('#spSoLuong').val(1);
+            $('#spMaSP').val('');
+
+            renderCart();
+        }
+
+        function removeFromList(maSP) {
+            cart = cart.filter(x => x.MaSP !== maSP);
+            renderCart();
+        }
+
+        function renderCart() {
+            var tbody = $('#cartBody');
+            tbody.empty();
+
+            if (cart.length === 0) {
+                tbody.append('<tr id="emptyCart"><td colspan="5" class="text-center text-muted py-4">Chưa có sản phẩm nào trong đơn hàng.</td></tr>');
+                updateSummary();
+                return;
+            }
+
+            cart.forEach(function(item) {
+                var total = item.SoLuong * item.DonGia;
+                var tr = `
+                    <tr class="product-row">
+                        <td><strong>${item.TenSP}</strong></td>
+                        <td class="text-center">${item.SoLuong}</td>
+                        <td class="text-end">${item.DonGia.toLocaleString('vi-VN')}đ</td>
+                        <td class="text-end fw-bold text-primary">${total.toLocaleString('vi-VN')}đ</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFromList(${item.MaSP})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(tr);
+            });
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            var totalQty = 0;
+            var totalPrice = 0;
+            
+            cart.forEach(function(item) {
+                totalQty += item.SoLuong;
+                totalPrice += (item.SoLuong * item.DonGia);
+            });
+
+            $('#summaryQty').text(totalQty);
+            $('#summaryTotal').text(totalPrice.toLocaleString('vi-VN') + 'đ');
+        }
+
+        function toggleBankInfo() {
+            var method = $('input[name="paymentMethod"]:checked').val();
+            if (method === 'Chuyển khoản') {
+                $('#bankInfoPanel').slideDown();
+            } else {
+                $('#bankInfoPanel').slideUp();
+            }
+        }
+
+        function submitOrder() {
+            var maKH = $('#maKH').val();
+            var paymentMethod = $('input[name="paymentMethod"]:checked').val();
+
+            if (!maKH) {
+                alert('Vui lòng chọn khách hàng!');
+                return;
+            }
+            if (cart.length === 0) {
+                alert('Đơn hàng phải có ít nhất 1 sản phẩm!');
+                return;
+            }
+
+            var payload = {
+                MaKH: maKH,
+                PhuongThucThanhToan: paymentMethod,
+                ChiTiets: cart.map(function(c) {
+                    return {
+                        MaSP: c.MaSP,
+                        SoLuong: c.SoLuong,
+                        DonGia: c.DonGia
+                    };
+                })
+            };
+
+            var btn = $('#btnSubmit');
+            btn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm"></i> Đang xử lý...');
+
+            $.ajax({
+                url: '@Url.Action("CreateAjax", "DonHang")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    if (res.success) {
+                        window.location.href = '@Url.Action("Index", "DonHang")';
+                    } else {
+                        alert(res.message);
+                        btn.prop('disabled', false).html('Xác nhận tạo đơn hàng');
+                    }
+                },
+                error: function () {
+                    alert('Đã xảy ra lỗi kết nối!');
+                    btn.prop('disabled', false).html('Xác nhận tạo đơn hàng');
+                }
+            });
+        }
+    </script>
+}

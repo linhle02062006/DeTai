@@ -1,0 +1,184 @@
+@model IEnumerable<QuanLyDonHang.Models.DonHang>
+@{
+    ViewBag.Title = "Danh sách đơn hàng";
+}
+
+@* ===== PAGE HEADER ===== *@
+<div class="page-header">
+    <h2 class="page-title">
+        <i class="bi bi-receipt"></i> Danh sách đơn hàng
+    </h2>
+    <div>
+        @Html.ActionLink("+ Thêm đơn hàng", "Create", null,
+            new { @class = "btn btn-primary" })
+    </div>
+</div>
+
+@* ===== STATS ROW ===== *@
+@{
+    var totalOrders = Model.Count();
+    var pendingOrders = Model.Count(d => d.TrangThaiDonHang != null &&
+        (d.TrangThaiDonHang.TenTrangThai.Contains("Chờ") || d.TrangThaiDonHang.TenTrangThai.Contains("chờ")));
+    var completedOrders = Model.Count(d => d.TrangThaiDonHang != null &&
+        (d.TrangThaiDonHang.TenTrangThai.Contains("Hoàn") || d.TrangThaiDonHang.TenTrangThai.Contains("hoàn")));
+}
+
+<div class="stats-grid">
+    <div class="stat-card stat-orders">
+        <div class="stat-icon blue">
+            <i class="bi bi-receipt"></i>
+        </div>
+        <div class="stat-info">
+            <h3>@totalOrders</h3>
+            <p>Tổng đơn hàng</p>
+        </div>
+    </div>
+    <div class="stat-card stat-revenue">
+        <div class="stat-icon orange">
+            <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div class="stat-info">
+            <h3>@pendingOrders</h3>
+            <p>Chờ xử lý</p>
+        </div>
+    </div>
+    <div class="stat-card stat-products">
+        <div class="stat-icon green">
+            <i class="bi bi-check-circle"></i>
+        </div>
+        <div class="stat-info">
+            <h3>@completedOrders</h3>
+            <p>Hoàn thành</p>
+        </div>
+    </div>
+</div>
+
+@* ===== ALERT ===== *@
+@if (TempData["ThongBao"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        <strong>Thành công!</strong> @TempData["ThongBao"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+@* ===== MAIN TABLE CARD ===== *@
+<div class="card">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between">
+        <h5 class="mb-0">
+            <i class="bi bi-list-ul me-1 text-primary"></i> Tất cả đơn hàng
+            <span class="badge bg-primary ms-2">@totalOrders</span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 90px;">Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Liên hệ</th>
+                        <th>Trạng thái</th>
+                        <th>Thanh toán</th>
+                        <th>Ngày đặt</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr id="row-@item.MaDon">
+                                <td>
+                                    <span class="badge bg-dark">#@item.MaDon</span>
+                                </td>
+                                <td>
+                                    <strong>@(item.KhachHang != null ? item.KhachHang.TenKH : "—")</strong>
+                                </td>
+                                <td>
+                                    @(item.KhachHang != null
+                                        ? item.KhachHang.DienThoai ?? "—"
+                                        : "—")
+                                </td>
+                                <td>
+                                    @if (item.TrangThaiDonHang != null)
+                                    {
+                                        var tenTT = item.TrangThaiDonHang.TenTrangThai ?? "";
+                                        string badgeClass = "status-choxuly";
+                                        if (tenTT.Contains("Chờ") || tenTT.Contains("chờ"))
+                                        {
+                                            badgeClass = "status-choxuly";
+                                        }
+                                        else if (tenTT.Contains("Xác nhận") || tenTT.Contains("xác nhận"))
+                                        {
+                                            badgeClass = "status-daxacnhan";
+                                        }
+                                        else if (tenTT.Contains("Giao") || tenTT.Contains("giao"))
+                                        {
+                                            badgeClass = "status-danggiao";
+                                        }
+                                        else if (tenTT.Contains("Hoàn") || tenTT.Contains("hoàn"))
+                                        {
+                                            badgeClass = "status-hoanthanh";
+                                        }
+                                        else if (tenTT.Contains("Hủy") || tenTT.Contains("hủy"))
+                                        {
+                                            badgeClass = "status-huy";
+                                        }
+
+                                        <span class="status-badge @badgeClass">@tenTT</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Chưa cập nhật</span>
+                                    }
+                                </td>
+                                <td>
+                                    @{
+                                        var payment = item.ThanhToan?.OrderByDescending(t => t.NgayThanhToan).FirstOrDefault();
+                                        var pttt = payment?.PhuongThuc ?? "Chưa thanh toán";
+                                        var ptClass = pttt == "Tiền mặt" ? "bg-success" : (pttt == "Chuyển khoản" ? "bg-info" : "bg-secondary");
+                                    }
+                                    <span class="badge @ptClass">@pttt</span>
+                                </td>
+                                <td>
+                                    @(item.NgayDat.HasValue
+                                        ? item.NgayDat.Value.ToString("dd/MM/yyyy")
+                                        : "—")
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Details", new { id = item.MaDon })"
+                                           class="btn btn-info btn-sm" title="Chi tiết">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="@Url.Action("Edit", new { id = item.MaDon })"
+                                           class="btn btn-warning btn-sm" title="Sửa">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="@Url.Action("Delete", new { id = item.MaDon })"
+                                           class="btn btn-danger btn-sm" title="Xóa">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox" style="font-size: 48px; display: block; margin-bottom: 10px;"></i>
+                                <strong>Chưa có đơn hàng nào.</strong><br />
+                                <small>Hãy thêm đơn hàng mới để bắt đầu.</small>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

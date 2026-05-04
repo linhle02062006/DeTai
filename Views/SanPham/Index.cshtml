@@ -1,0 +1,122 @@
+@model IEnumerable<QuanLyDonHang.Models.SanPham>
+@{
+    ViewBag.Title = "Danh sách sản phẩm";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="page-header">
+    <h2 class="page-title">
+        <i class="bi bi-box"></i> Danh sách sản phẩm
+    </h2>
+    <div class="d-flex gap-2">
+        @Html.ActionLink("+ Thêm sản phẩm", "Create", null, new { @class = "btn btn-success" })
+    </div>
+</div>
+
+@if (TempData["ThongBao"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        <strong>Thành công!</strong> @TempData["ThongBao"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between">
+        <h5 class="mb-0">
+            <i class="bi bi-list-ul text-primary me-1"></i> Tất cả sản phẩm
+            <span class="badge bg-primary ms-2">@Model.Count()</span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Mã SP</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Loại hàng</th>
+                        <th class="text-end">Giá bán</th>
+                        <th class="text-center">Tồn kho</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            var isLowStock = item.SoLuongTon <= 5;
+                            var isOutOfStock = item.SoLuongTon <= 0;
+                            string actualTen = item.TenSP;
+                            string loaiBadge = "—";
+                            if (!string.IsNullOrEmpty(item.TenSP) && item.TenSP.StartsWith("[") && item.TenSP.Contains("]"))
+                            {
+                                int endBracket = item.TenSP.IndexOf("]");
+                                loaiBadge = item.TenSP.Substring(1, endBracket - 1);
+                                actualTen = item.TenSP.Substring(endBracket + 1).Trim();
+                            }
+                            <tr>
+                                <td>
+                                    <span class="badge bg-secondary">#@item.MaSP</span>
+                                </td>
+                                <td>
+                                    <strong>@actualTen</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">@loaiBadge</span>
+                                </td>
+                                <td class="text-end fw-bold text-primary">
+                                    @item.Gia.Value.ToString("N0")đ
+                                </td>
+                                <td class="text-center">
+                                    <span class="@(isOutOfStock ? "text-danger fw-bold" : isLowStock ? "text-warning fw-bold" : "text-success")">
+                                        @item.SoLuongTon
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    @if (isOutOfStock)
+                                    {
+                                        <span class="badge bg-danger">Hết hàng</span>
+                                    }
+                                    else if (isLowStock)
+                                    {
+                                        <span class="badge bg-warning text-dark">Sắp hết</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Còn hàng</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Edit", new { id = item.MaSP })"
+                                           class="btn btn-warning btn-sm" title="Sửa">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="@Url.Action("Delete", new { id = item.MaSP })"
+                                           class="btn btn-danger btn-sm" title="Xóa">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-box-seam" style="font-size: 48px; display: block; margin-bottom: 10px;"></i>
+                                <strong>Chưa có sản phẩm nào.</strong><br />
+                                <small>Nhấn "Thêm sản phẩm" để bắt đầu.</small>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

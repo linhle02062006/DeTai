@@ -1,0 +1,26 @@
+@model IEnumerable<QuanLyDonHang.Models.KhachHang>
+
+@if (Model.Any())
+{
+    foreach (var item in Model)
+    {
+        <tr>
+            <td><span class="badge bg-secondary">#@item.MaKH</span></td>
+            <td><strong>@item.TenKH</strong></td>
+            <td>
+                <i class="bi bi-telephone text-muted me-1"></i>
+                @(item.DienThoai ?? "—")
+            </td>
+            <td>@(item.DiaChi ?? "—")</td>
+        </tr>
+    }
+}
+else
+{
+    <tr>
+        <td colspan="4" class="text-center py-4 text-muted">
+            <i class="bi bi-search" style="font-size: 32px; display: block; margin-bottom: 8px;"></i>
+            <strong>Không tìm thấy khách hàng nào</strong>
+        </td>
+    </tr>
+}

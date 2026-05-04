@@ -1,0 +1,67 @@
+@model QuanLyDonHang.Models.KhachHang
+@{
+    ViewBag.Title = "Xóa khách hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="page-header">
+    <h2 class="page-title">
+        <i class="bi bi-person-dash text-danger"></i> Xóa khách hàng
+    </h2>
+    <a href="@Url.Action("Index")" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Quay lại
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-1"></i> Xác nhận xóa khách hàng</h5>
+            </div>
+            <div class="card-body">
+                @if (TempData["Loi"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["Loi"]</div>
+                }
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-circle me-1"></i>
+                    Bạn có chắc muốn xóa khách hàng này? Hành động không thể hoàn tác.
+                </div>
+
+                <table class="table table-bordered">
+                    <tr>
+                        <th class="bg-light" style="width: 40%;">Mã KH</th>
+                        <td><span class="badge bg-dark">#@Model.MaKH</span></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-light">Tên khách hàng</th>
+                        <td><strong>@Model.TenKH</strong></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-light">Điện thoại</th>
+                        <td>@(Model.DienThoai ?? "—")</td>
+                    </tr>
+                    <tr>
+                        <th class="bg-light">Địa chỉ</th>
+                        <td>@(Model.DiaChi ?? "—")</td>
+                    </tr>
+                </table>
+
+                @using (Html.BeginForm("Delete", "KhachHang", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    @Html.HiddenFor(m => m.MaKH)
+
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        @Html.ActionLink("Hủy", "Index", null, new { @class = "btn btn-secondary" })
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Xác nhận xóa
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

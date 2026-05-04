@@ -1,0 +1,92 @@
+@model IEnumerable<QuanLyDonHang.Models.KhachHang>
+@{
+    ViewBag.Title = "Danh sách khách hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="page-header">
+    <h2 class="page-title">
+        <i class="bi bi-people"></i> Danh sách khách hàng
+    </h2>
+    <div class="d-flex gap-2">
+        @Html.ActionLink("+ Thêm khách hàng", "Create", null, new { @class = "btn btn-primary" })
+    </div>
+</div>
+
+@if (TempData["ThongBao"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        <strong>Thành công!</strong> @TempData["ThongBao"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between">
+        <h5 class="mb-0">
+            <i class="bi bi-list-ul text-primary me-1"></i> Tất cả khách hàng
+            <span class="badge bg-primary ms-2">@Model.Count()</span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Mã KH</th>
+                        <th>Tên khách hàng</th>
+                        <th>Điện thoại</th>
+                        <th>Địa chỉ</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="badge bg-secondary">#@item.MaKH</span>
+                                </td>
+                                <td>
+                                    <strong>@item.TenKH</strong>
+                                </td>
+                                <td>
+                                    <i class="bi bi-telephone text-muted me-1"></i>
+                                    @(item.DienThoai ?? "—")
+                                </td>
+                                <td>
+                                    @(item.DiaChi ?? "—")
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Edit", new { id = item.MaKH })"
+                                           class="btn btn-warning btn-sm" title="Sửa">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="@Url.Action("Delete", new { id = item.MaKH })"
+                                           class="btn btn-danger btn-sm" title="Xóa">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-people" style="font-size: 48px; display: block; margin-bottom: 10px;"></i>
+                                <strong>Chưa có khách hàng nào.</strong><br />
+                                <small>Nhấn "Thêm khách hàng" để bắt đầu.</small>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

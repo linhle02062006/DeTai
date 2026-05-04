@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Quản lý đơn hàng</title>
+    @Styles.Render("~/Content/css")
+    @Scripts.Render("~/bundles/modernizr")
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+</head>
+<body>
+
+    @* ===== SIDEBAR ===== *@
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="@Url.Action("Index", "Home")" class="sidebar-brand">
+                <i class="bi bi-box-seam"></i>
+                <span>QL Don Hang</span>
+            </a>
+            <button class="sidebar-toggle" id="sidebarToggle" title="Đóng menu">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-menu">
+            <div class="sidebar-section-title">QUẢN LÝ</div>
+
+            <a href="@Url.Action("Index", "Home")" class="sidebar-link @(ViewContext.RouteData.Values["controller"].ToString() == "Home" ? "active" : "")">
+                <i class="bi bi-speedometer2"></i>
+                <span>Bảng điều khiển</span>
+            </a>
+
+            <a href="@Url.Action("Index", "DonHang")" class="sidebar-link @(ViewContext.RouteData.Values["controller"].ToString() == "DonHang" ? "active" : "")">
+                <i class="bi bi-receipt"></i>
+                <span>Đơn hàng</span>
+            </a>
+
+            <a href="@Url.Action("Index", "SanPham")" class="sidebar-link @(ViewContext.RouteData.Values["controller"].ToString() == "SanPham" ? "active" : "")">
+                <i class="bi bi-box"></i>
+                <span>Sản phẩm</span>
+            </a>
+
+            <a href="@Url.Action("Index", "KhachHang")" class="sidebar-link @(ViewContext.RouteData.Values["controller"].ToString() == "KhachHang" ? "active" : "")">
+                <i class="bi bi-people"></i>
+                <span>Khách hàng</span>
+            </a>
+
+            <a href="@Url.Action("Index", "ThanhToan")" class="sidebar-link @(ViewContext.RouteData.Values["controller"].ToString() == "ThanhToan" ? "active" : "")">
+                <i class="bi bi-credit-card"></i>
+                <span>Thanh toán</span>
+            </a>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-title">THAO TÁC NHANH</div>
+
+            <a href="@Url.Action("Create", "DonHang")" class="sidebar-link @(ViewContext.RouteData.Values["action"].ToString() == "Create" && ViewContext.RouteData.Values["controller"].ToString() == "DonHang" ? "active" : "")">
+                <i class="bi bi-cart-plus"></i>
+                <span>Tạo đơn hàng</span>
+            </a>
+
+            <a href="@Url.Action("Create", "SanPham")" class="sidebar-link @(ViewContext.RouteData.Values["action"].ToString() == "Create" && ViewContext.RouteData.Values["controller"].ToString() == "SanPham" ? "active" : "")">
+                <i class="bi bi-plus-circle"></i>
+                <span>Thêm sản phẩm</span>
+            </a>
+
+            <a href="@Url.Action("Create", "KhachHang")" class="sidebar-link @(ViewContext.RouteData.Values["action"].ToString() == "Create" && ViewContext.RouteData.Values["controller"].ToString() == "KhachHang" ? "active" : "")">
+                <i class="bi bi-person-plus"></i>
+                <span>Thêm khách hàng</span>
+            </a>
+
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-title">HỆ THỐNG</div>
+
+            @if (Session["Username"] != null)
+            {
+                <a href="@Url.Action("Logout", "Login")" class="sidebar-link text-danger">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span>Đăng xuất</span>
+                </a>
+            }
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="user-details">
+                    <span class="user-name">@(Session["HoTen"] ?? "Khách")</span>
+                    <span class="user-role">Quản trị viên</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    @* ===== MAIN CONTENT ===== *@
+    <div class="main-content" id="mainContent">
+
+        @* ===== TOP NAVBAR ===== *@
+        <nav class="top-navbar">
+            <button class="navbar-toggler" id="navbarToggler" title="Mở menu">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="navbar-brand-mobile">
+                <i class="bi bi-box-seam"></i> QL Đơn Hàng
+            </div>
+
+            <div class="navbar-right">
+                <span class="navbar-date">
+                    <i class="bi bi-calendar3"></i>
+                    @DateTime.Now.ToString("dd/MM/yyyy", new System.Globalization.CultureInfo("vi-VN"))
+                </span>
+            </div>
+        </nav>
+
+        @* ===== PAGE CONTENT ===== *@
+        <div class="page-content">
+            @RenderBody()
+        </div>
+
+        @* ===== FOOTER ===== *@
+        <footer class="main-footer">
+            <p>&copy; @DateTime.Now.Year - Hệ thống Quản lý Đơn hàng</p>
+        </footer>
+    </div>
+
+    @* ===== OVERLAY (mobile) ===== *@
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    @Scripts.Render("~/bundles/jquery")
+    @Scripts.Render("~/bundles/bootstrap")
+    @RenderSection("scripts", required: false)
+
+    <script>
+        // ===== SIDEBAR TOGGLE =====
+        var sidebar = document.getElementById('sidebar');
+        var mainContent = document.getElementById('mainContent');
+        var sidebarToggle = document.getElementById('sidebarToggle');
+        var navbarToggler = document.getElementById('navbarToggler');
+        var sidebarOverlay = document.getElementById('sidebarOverlay');
+
+        function openSidebar() {
+            sidebar.classList.add('open');
+            mainContent.classList.add('sidebar-open');
+            sidebarOverlay.classList.add('show');
+            document.body.classList.add('sidebar-open');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            mainContent.classList.remove('sidebar-open');
+            sidebarOverlay.classList.remove('show');
+            document.body.classList.remove('sidebar-open');
+        }
+
+        if (navbarToggler) navbarToggler.addEventListener('click', openSidebar);
+        if (sidebarToggle) sidebarToggle.addEventListener('click', closeSidebar);
+        if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+
+        // Auto-close on resize to desktop
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 992) {
+                closeSidebar();
+            }
+        });
+    </script>
+</body>
+</html>
