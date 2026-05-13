@@ -12,21 +12,12 @@ namespace QuanLyDonHang.Controllers
 {
     /// <summary>
     /// Controller quản lý đơn hàng (CRUD).
-    /// Yêu cầu đăng nhập trước khi truy cập.
+    /// [FIX M-04] Đã xóa KiemTraDangNhap() — dùng AuthorizeSessionAttribute global thay thế.
     /// </summary>
     public class DonHangController : Controller
     {
         // ===== KẾT NỐI DATABASE =====
         private QuanLyDonHangEntities db = new QuanLyDonHangEntities();
-
-        /// <summary>
-        /// Kiểm tra đăng nhập trước mỗi action.
-        /// Nếu chưa đăng nhập → chuyển về trang Login.
-        /// </summary>
-        private bool KiemTraDangNhap()
-        {
-            return Session["Username"] != null;
-        }
 
         // =============================================
         // 1. INDEX - HIỂN THỊ DANH SÁCH ĐƠN HÀNG
@@ -38,13 +29,7 @@ namespace QuanLyDonHang.Controllers
         /// </summary>
         public ActionResult Index()
         {
-            // Kiểm tra đăng nhập
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
-
-            // Lấy danh sách đơn hàng, Include các bảng liên quan
+            // [FIX M-04] KiemTraDangNhap đã xóa — AuthorizeSessionAttribute xử lý global
             var danhSachDonHang = db.DonHang
                 .Include(d => d.KhachHang)
                 .Include(d => d.TrangThaiDonHang)
@@ -66,28 +51,34 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Create()
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
-
             ViewBag.KhachHangs = db.KhachHang.OrderBy(k => k.TenKH).ToList();
             ViewBag.SanPhams = db.SanPham.Where(sp => sp.SoLuongTon > 0).OrderBy(sp => sp.TenSP).ToList();
             
             return View();
         }
 
+        // [FIX C-02] Thêm ValidateAntiForgeryToken chống CSRF
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult CreateAjax(OrderPayload payload)
         {
-            if (!KiemTraDangNhap())
-            {
-                return Json(new { success = false, message = "Chưa đăng nhập!" });
-            }
-
+            // [FIX H-03] Validate input đầy đủ phía server
             if (payload == null || payload.ChiTiets == null || !payload.ChiTiets.Any())
             {
                 return Json(new { success = false, message = "Đơn hàng phải có ít nhất 1 sản phẩm!" });
+            }
+
+            if (payload.MaKH <= 0 || !db.KhachHang.Any(k => k.MaKH == payload.MaKH))
+            {
+                return Json(new { success = false, message = "Khách hàng không hợp lệ!" });
+            }
+
+            foreach (var item in payload.ChiTiets)
+            {
+                if (item.MaSP <= 0)
+                    return Json(new { success = false, message = "Mã sản phẩm không hợp lệ!" });
+                if (item.SoLuong <= 0)
+                    return Json(new { success = false, message = "Số lượng phải lớn hơn 0!" });
             }
 
             using (var transaction = db.Database.BeginTransaction())
@@ -96,13 +87,12 @@ namespace QuanLyDonHang.Controllers
                 {
                     // 1. Tạo đơn hàng
                     var trangThaiCho = db.TrangThaiDonHang.FirstOrDefault(t => t.TenTrangThai.Contains("Chờ") || t.TenTrangThai.Contains("chờ"))?.MaTrangThai ?? 1;
-                    var trangThaiXacNhan = db.TrangThaiDonHang.FirstOrDefault(t => t.TenTrangThai.Contains("Xác nhận") || t.TenTrangThai.Contains("xác nhận"))?.MaTrangThai ?? 2;
                     
                     DonHang donHang = new DonHang
                     {
                         MaKH = payload.MaKH,
                         NgayDat = DateTime.Now,
-                        MaTrangThai = payload.PhuongThucThanhToan == "Chuyển khoản" ? trangThaiXacNhan : trangThaiCho
+                        MaTrangThai = trangThaiCho
                     };
                     
                     db.DonHang.Add(donHang);
@@ -110,38 +100,52 @@ namespace QuanLyDonHang.Controllers
 
                     decimal tongTien = 0;
 
+                    // [FIX M-02] Batch query — lấy tất cả sản phẩm 1 lần thay vì N lần Find()
+                    var maSPs = payload.ChiTiets.Select(c => c.MaSP).ToList();
+                    var sanPhams = db.SanPham
+                        .Where(sp => maSPs.Contains(sp.MaSP))
+                        .ToDictionary(sp => sp.MaSP);
+
                     // 2. Thêm chi tiết đơn hàng
                     foreach (var item in payload.ChiTiets)
                     {
-                        var sp = db.SanPham.Find(item.MaSP);
-                        if (sp == null || sp.SoLuongTon < item.SoLuong)
+                        if (!sanPhams.TryGetValue(item.MaSP, out var sp))
                         {
-                            throw new Exception($"Sản phẩm '{sp?.TenSP}' không đủ tồn kho!");
+                            throw new Exception("Sản phẩm không tồn tại!");
                         }
+
+                        if (sp.SoLuongTon < item.SoLuong)
+                        {
+                            throw new Exception($"Sản phẩm '{sp.TenSP}' không đủ tồn kho! Còn {sp.SoLuongTon}.");
+                        }
+
+                        // [FIX C-03] Lấy giá từ DB, KHÔNG tin giá client gửi lên
+                        decimal giaFromDb = sp.Gia ?? 0;
 
                         ChiTietDonHang ct = new ChiTietDonHang
                         {
                             MaDon = donHang.MaDon,
                             MaSP = item.MaSP,
                             SoLuong = item.SoLuong,
-                            DonGia = item.DonGia
+                            DonGia = giaFromDb  // ← Giá từ DB
                         };
                         db.ChiTietDonHang.Add(ct);
 
                         // Trừ tồn kho
                         sp.SoLuongTon -= item.SoLuong;
                         
-                        tongTien += (item.SoLuong * item.DonGia);
+                        tongTien += (item.SoLuong * giaFromDb);
                     }
 
                     // 3. Tạo thanh toán
+                    // [FIX C-04] Chuyển khoản → "Chờ xác nhận", KHÔNG tự ghi "Thành công"
                     ThanhToan tt = new ThanhToan
                     {
                         MaDon = donHang.MaDon,
                         NgayThanhToan = DateTime.Now,
                         SoTien = tongTien,
                         PhuongThuc = payload.PhuongThucThanhToan,
-                        TrangThaiThanhToan = payload.PhuongThucThanhToan == "Chuyển khoản" ? "Thành công" : "Chờ duyệt"
+                        TrangThaiThanhToan = "Chờ xác nhận"
                     };
                     db.ThanhToan.Add(tt);
 
@@ -154,7 +158,9 @@ namespace QuanLyDonHang.Controllers
                 catch (Exception ex)
                 {
                     transaction.Rollback();
-                    return Json(new { success = false, message = "Lỗi: " + ex.Message });
+                    // [FIX H-04] Không lộ ex.Message cho client — log nội bộ
+                    System.Diagnostics.Debug.WriteLine("[CreateAjax Error] " + ex.ToString());
+                    return Json(new { success = false, message = "Đã xảy ra lỗi khi tạo đơn hàng, vui lòng thử lại!" });
                 }
             }
         }
@@ -170,11 +176,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Edit(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
-
             // Kiểm tra id có hợp lệ không
             if (id == null)
             {
@@ -204,10 +205,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit([Bind(Include = "MaDon,MaKH,NgayDat,MaTrangThai")] DonHang donHang)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (ModelState.IsValid)
             {
@@ -238,10 +235,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Delete(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {
@@ -271,10 +264,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int MaDon)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             // Tìm đơn hàng
             DonHang donHang = db.DonHang.Find(MaDon);
@@ -311,10 +300,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Details(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {
@@ -351,10 +336,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult ChiTiet(int MaDon, int MaSP, int SoLuong)
         {
-            if (!KiemTraDangNhap())
-            {
-                return Json(new { success = false, message = "Chưa đăng nhập!" });
-            }
 
             if (SoLuong <= 0)
             {
@@ -430,13 +411,11 @@ namespace QuanLyDonHang.Controllers
         /// POST: /DonHang/XoaChiTiet
         /// Xóa sản phẩm khỏi đơn hàng + hoàn tồn kho.
         /// </summary>
+        // [FIX C-02] Thêm ValidateAntiForgeryToken
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult XoaChiTiet(int MaCT)
         {
-            if (!KiemTraDangNhap())
-            {
-                return Json(new { success = false, message = "Chưa đăng nhập!" });
-            }
 
             ChiTietDonHang chiTiet = db.ChiTietDonHang
                 .Include(ct => ct.SanPham)
@@ -478,13 +457,11 @@ namespace QuanLyDonHang.Controllers
         /// POST: /DonHang/UpdateTrangThai
         /// Cập nhật trạng thái đơn hàng qua AJAX.
         /// </summary>
+        // [FIX C-02] Thêm ValidateAntiForgeryToken
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult UpdateTrangThai(int MaDon, int MaTrangThai)
         {
-            if (!KiemTraDangNhap())
-            {
-                return Json(new { success = false, message = "Chưa đăng nhập!" });
-            }
 
             DonHang donHang = db.DonHang.Find(MaDon);
             if (donHang == null)
@@ -521,10 +498,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult ThanhToan(int MaDon, decimal SoTien, string PhuongThuc, string TrangThaiThanhToan)
         {
-            if (!KiemTraDangNhap())
-            {
-                return Json(new { success = false, message = "Chưa đăng nhập!" });
-            }
 
             var donHang = db.DonHang.Find(MaDon);
             if (donHang == null)

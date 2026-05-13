@@ -242,6 +242,11 @@
                     <button type="button" class="btn btn-success w-100" onclick="submitThanhToan()">
                         <i class="bi bi-check-circle"></i> Xác nhận thanh toán
                     </button>
+
+                    <a href="@Url.Action("QRPayment", "ThanhToan", new { id = Model.MaDon })"
+                       class="btn btn-outline-primary w-100 mt-2">
+                        <i class="bi bi-qr-code-scan"></i> QR Chuyển khoản (VietQR)
+                    </a>
                 </form>
             </div>
         </div>
@@ -426,7 +431,11 @@
         function xoaChiTiet(maCT) {
             if (!confirm('Bạn có chắc muốn xóa sản phẩm này khỏi đơn hàng?')) return;
 
-            $.post('@Url.Action("XoaChiTiet", "DonHang")', { MaCT: maCT }, function (res) {
+            // [FIX C-02] Thêm CSRF token
+            $.post('@Url.Action("XoaChiTiet", "DonHang")', {
+                MaCT: maCT,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            }, function (res) {
                 if (res.success) {
                     $('#ct-row-' + maCT).fadeOut(300, function () {
                         $(this).remove();
@@ -450,9 +459,11 @@
         function updateTrangThai() {
             var newStatus = parseInt($('#newStatusSelect').val());
 
+            // [FIX C-02] Thêm CSRF token
             $.post('@Url.Action("UpdateTrangThai", "DonHang")', {
                 MaDon: maDon,
-                MaTrangThai: newStatus
+                MaTrangThai: newStatus,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
             }, function (res) {
                 if (res.success) {
                     statusModal.hide();

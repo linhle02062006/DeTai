@@ -9,22 +9,16 @@ using QuanLyDonHang.Models;
 
 namespace QuanLyDonHang.Controllers
 {
+    /// <summary>
+    /// [FIX M-04] Đã xóa KiemTraDangNhap() — AuthorizeSessionAttribute global xử lý.
+    /// </summary>
     public class SanPhamController : Controller
     {
         private QuanLyDonHangEntities db = new QuanLyDonHangEntities();
 
-        private bool KiemTraDangNhap()
-        {
-            return Session["Username"] != null;
-        }
-
         // GET: /SanPham/
         public ActionResult Index(string search, string loaiHang)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             var sanPhams = db.SanPham.AsQueryable();
 
@@ -59,10 +53,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Create()
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             ViewBag.LoaiHangOptions = SanPhamViewModel.LayDanhSachLoaiHang();
             return View();
@@ -73,10 +63,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Create(SanPhamViewModel vm)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (ModelState.IsValid)
             {
@@ -100,10 +86,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Edit(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {
@@ -143,10 +125,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit(SanPhamViewModel vm)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (ModelState.IsValid)
             {
@@ -173,10 +151,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Delete(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {
@@ -196,10 +170,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int MaSP)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             SanPham sanPham = db.SanPham.Find(MaSP);
             if (sanPham != null)
@@ -222,10 +192,6 @@ namespace QuanLyDonHang.Controllers
         // GET: /SanPham/Details/5
         public ActionResult Details(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {

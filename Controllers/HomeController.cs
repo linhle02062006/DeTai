@@ -14,10 +14,7 @@ namespace QuanLyDonHang.Controllers
 
         public ActionResult Index()
         {
-            if (Session["Username"] == null)
-            {
-                return RedirectToAction("Index", "Login");
-            }
+            // [FIX M-04] Auth giờ do AuthorizeSessionAttribute global xử lý
 
             var totalOrders = db.DonHang.Count();
             var pendingOrders = db.DonHang

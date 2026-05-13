@@ -9,22 +9,16 @@ using QuanLyDonHang.Models;
 
 namespace QuanLyDonHang.Controllers
 {
+    /// <summary>
+    /// [FIX M-04] Đã xóa KiemTraDangNhap() — AuthorizeSessionAttribute global xử lý.
+    /// </summary>
     public class KhachHangController : Controller
     {
         private QuanLyDonHangEntities db = new QuanLyDonHangEntities();
 
-        private bool KiemTraDangNhap()
-        {
-            return Session["Username"] != null;
-        }
-
         // GET: /KhachHang/
         public ActionResult Index(string search)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             var khachHangs = db.KhachHang.AsQueryable();
 
@@ -50,10 +44,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Create()
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
             return View();
         }
 
@@ -62,10 +52,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Create([Bind(Include = "TenKH,DienThoai,DiaChi")] KhachHang khachHang)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (string.IsNullOrWhiteSpace(khachHang.TenKH))
             {
@@ -87,10 +73,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Edit(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {
@@ -110,10 +92,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Edit([Bind(Include = "MaKH,TenKH,DienThoai,DiaChi")] KhachHang khachHang)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (string.IsNullOrWhiteSpace(khachHang.TenKH))
             {
@@ -134,10 +112,6 @@ namespace QuanLyDonHang.Controllers
         [HttpGet]
         public ActionResult Delete(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {
@@ -157,10 +131,6 @@ namespace QuanLyDonHang.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int MaKH)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             KhachHang khachHang = db.KhachHang.Find(MaKH);
             if (khachHang != null)
@@ -183,10 +153,6 @@ namespace QuanLyDonHang.Controllers
         // GET: /KhachHang/Details/5
         public ActionResult Details(int? id)
         {
-            if (!KiemTraDangNhap())
-            {
-                return RedirectToAction("Index", "Login");
-            }
 
             if (id == null)
             {

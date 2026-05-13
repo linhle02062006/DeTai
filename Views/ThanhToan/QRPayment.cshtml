@@ -1,0 +1,452 @@
+@model QuanLyDonHang.Models.OrderPaymentViewModel
+@{
+    ViewBag.Title = "Thanh toán QR - Đơn #" + Model.MaDon;
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* ===== QR PAYMENT PAGE ===== */
+    .qr-payment-wrapper {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 0 12px;
+    }
+    .qr-card {
+        background: #fff;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.10), 0 1.5px 6px rgba(0,0,0,0.06);
+        overflow: hidden;
+        position: relative;
+    }
+    /* Header gradient */
+    .qr-card-header {
+        background: linear-gradient(135deg, #1a56db 0%, #3b82f6 50%, #60a5fa 100%);
+        color: #fff;
+        padding: 24px 24px 20px;
+        text-align: center;
+        position: relative;
+    }
+    .qr-card-header::after {
+        content: '';
+        position: absolute;
+        bottom: -20px;
+        left: 0; right: 0;
+        height: 40px;
+        background: #fff;
+        border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    }
+    .qr-card-header h4 {
+        margin: 0 0 4px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: .3px;
+    }
+    .qr-card-header .order-id {
+        font-size: .85rem;
+        opacity: .85;
+    }
+    /* QR Image */
+    .qr-image-wrapper {
+        padding: 8px 24px 16px;
+        text-align: center;
+        position: relative;
+        z-index: 1;
+    }
+    .qr-image-container {
+        position: relative;
+        display: inline-block;
+        border-radius: 16px;
+        overflow: hidden;
+        transition: all .4s ease;
+    }
+    .qr-image-container img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 16px;
+        transition: filter .4s ease;
+    }
+    .qr-image-container.expired img {
+        filter: blur(6px) grayscale(80%);
+    }
+    /* Loading overlay */
+    .qr-loading-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(255,255,255,.85);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        z-index: 5;
+        transition: opacity .3s;
+    }
+    .qr-loading-overlay.hidden { display: none; }
+    .qr-spinner {
+        width: 48px; height: 48px;
+        border: 4px solid #e5e7eb;
+        border-top-color: #3b82f6;
+        border-radius: 50%;
+        animation: qr-spin .8s linear infinite;
+    }
+    @@keyframes qr-spin { to { transform: rotate(360deg); } }
+    .qr-loading-overlay span {
+        margin-top: 12px;
+        color: #6b7280;
+        font-size: .9rem;
+        font-weight: 500;
+    }
+    /* Expired overlay */
+    .qr-expired-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,.55);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 16px;
+        z-index: 6;
+    }
+    .qr-expired-overlay.show { display: flex; }
+    .qr-expired-overlay i {
+        font-size: 48px;
+        color: #fbbf24;
+        margin-bottom: 8px;
+    }
+    .qr-expired-overlay p {
+        color: #fff;
+        font-weight: 600;
+        font-size: 1rem;
+        margin: 0 0 16px;
+    }
+    .btn-regenerate {
+        background: linear-gradient(135deg, #f59e0b, #f97316);
+        color: #fff;
+        border: none;
+        padding: 10px 28px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: .95rem;
+        cursor: pointer;
+        transition: transform .2s, box-shadow .2s;
+    }
+    .btn-regenerate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(249,115,22,.4);
+        color: #fff;
+    }
+    /* Info section */
+    .qr-info {
+        padding: 0 24px 20px;
+    }
+    .qr-info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f3f4f6;
+        font-size: .9rem;
+    }
+    .qr-info-row:last-child { border-bottom: none; }
+    .qr-info-label {
+        color: #6b7280;
+        font-weight: 500;
+        flex-shrink: 0;
+    }
+    .qr-info-value {
+        color: #111827;
+        font-weight: 600;
+        text-align: right;
+        word-break: break-all;
+    }
+    .qr-info-value.amount {
+        color: #dc2626;
+        font-size: 1.1rem;
+    }
+    /* Countdown */
+    .qr-countdown-section {
+        padding: 0 24px 20px;
+        text-align: center;
+    }
+    .countdown-bar-track {
+        height: 6px;
+        background: #e5e7eb;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+    .countdown-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #3b82f6);
+        border-radius: 3px;
+        transition: width 1s linear;
+    }
+    .countdown-bar-fill.warning {
+        background: linear-gradient(90deg, #f59e0b, #ef4444);
+    }
+    .countdown-bar-fill.danger {
+        background: #ef4444;
+    }
+    .countdown-text {
+        font-size: .85rem;
+        color: #6b7280;
+    }
+    .countdown-text .time {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #1a56db;
+    }
+    .countdown-text .time.warning { color: #f59e0b; }
+    .countdown-text .time.danger { color: #ef4444; }
+    /* Actions */
+    .qr-actions {
+        padding: 0 24px 24px;
+        display: flex;
+        gap: 10px;
+    }
+    .qr-actions .btn {
+        flex: 1;
+        padding: 11px 0;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: .9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: transform .15s, box-shadow .15s;
+    }
+    .qr-actions .btn:hover {
+        transform: translateY(-1px);
+    }
+    .btn-download-qr {
+        background: linear-gradient(135deg, #1a56db, #3b82f6);
+        color: #fff;
+        border: none;
+    }
+    .btn-download-qr:hover {
+        box-shadow: 0 4px 16px rgba(59,130,246,.4);
+        color: #fff;
+    }
+    .btn-back-order {
+        background: #f3f4f6;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+    }
+    .btn-back-order:hover {
+        background: #e5e7eb;
+        color: #111827;
+    }
+    /* Responsive */
+    @@media (max-width: 576px) {
+        .qr-payment-wrapper { padding: 0 4px; }
+        .qr-card-header { padding: 18px 16px 16px; }
+        .qr-image-wrapper { padding: 4px 12px 12px; }
+        .qr-info, .qr-countdown-section, .qr-actions { padding-left: 16px; padding-right: 16px; }
+        .qr-actions { flex-direction: column; }
+    }
+</style>
+
+<div class="qr-payment-wrapper">
+    <div class="qr-card" id="qrCard">
+
+        @* ===== HEADER ===== *@
+        <div class="qr-card-header">
+            <h4><i class="bi bi-qr-code-scan"></i> Thanh toán chuyển khoản</h4>
+            <span class="order-id">Đơn hàng #@Model.MaDon — @Model.TenKhachHang</span>
+        </div>
+
+        @* ===== QR IMAGE ===== *@
+        <div class="qr-image-wrapper">
+            <div class="qr-image-container" id="qrImageContainer">
+                <img src="@Model.QRImageUrl"
+                     alt="Mã QR chuyển khoản đơn hàng #@Model.MaDon"
+                     id="qrImage"
+                     onload="document.getElementById('qrLoadingOverlay').classList.add('hidden');"
+                     onerror="document.getElementById('qrLoadingOverlay').querySelector('span').textContent='Lỗi tải QR, thử lại...';" />
+
+                <div class="qr-loading-overlay" id="qrLoadingOverlay">
+                    <div class="qr-spinner"></div>
+                    <span>Đang tạo mã QR...</span>
+                </div>
+
+                <div class="qr-expired-overlay" id="qrExpiredOverlay">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <p>Mã QR đã hết hạn</p>
+                    <button class="btn-regenerate" id="btnRegenerate" onclick="regenerateQR()">
+                        <i class="bi bi-arrow-repeat"></i> Tạo QR mới
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        @* ===== PAYMENT INFO ===== *@
+        <div class="qr-info">
+            <div class="qr-info-row">
+                <span class="qr-info-label">Ngân hàng</span>
+                <span class="qr-info-value" id="infoBank">@Model.TenNganHang</span>
+            </div>
+            <div class="qr-info-row">
+                <span class="qr-info-label">Số tài khoản</span>
+                <span class="qr-info-value" id="infoAccount">@Model.SoTaiKhoan</span>
+            </div>
+            <div class="qr-info-row">
+                <span class="qr-info-label">Chủ tài khoản</span>
+                <span class="qr-info-value" id="infoName">@Model.ChuTaiKhoan</span>
+            </div>
+            <div class="qr-info-row">
+                <span class="qr-info-label">Số tiền</span>
+                <span class="qr-info-value amount" id="infoAmount">@Model.SoTienHienThi đ</span>
+            </div>
+            <div class="qr-info-row">
+                <span class="qr-info-label">Nội dung CK</span>
+                <span class="qr-info-value" id="infoContent">@Model.NoiDung</span>
+            </div>
+        </div>
+
+        @* ===== COUNTDOWN ===== *@
+        <div class="qr-countdown-section">
+            <div class="countdown-bar-track">
+                <div class="countdown-bar-fill" id="countdownBar" style="width:100%"></div>
+            </div>
+            <div class="countdown-text">
+                QR hết hạn sau <span class="time" id="countdownTime">05:00</span>
+            </div>
+        </div>
+
+        @* ===== ACTIONS ===== *@
+        <div class="qr-actions">
+            <a href="@Url.Action("Details", "DonHang", new { id = Model.MaDon })" class="btn btn-back-order">
+                <i class="bi bi-arrow-left"></i> Quay lại
+            </a>
+            <button class="btn btn-download-qr" id="btnDownloadQR" onclick="downloadQR()">
+                <i class="bi bi-download"></i> Tải QR
+            </button>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+    // ===== COUNTDOWN TIMER =====
+    var expiresAt = new Date('@Model.ThoiGianHetHan.ToString("yyyy-MM-ddTHH:mm:ss")');
+    var totalSeconds = 300; // 5 phút
+    var countdownInterval;
+    var maDon = @Model.MaDon;
+
+    function startCountdown() {
+        countdownInterval = setInterval(function () {
+            var now = new Date();
+            var diff = Math.max(0, Math.floor((expiresAt - now) / 1000));
+            var pct = (diff / totalSeconds) * 100;
+
+            var mins = Math.floor(diff / 60);
+            var secs = diff % 60;
+            var timeStr = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+
+            var timeEl = document.getElementById('countdownTime');
+            var barEl = document.getElementById('countdownBar');
+
+            timeEl.textContent = timeStr;
+            barEl.style.width = pct + '%';
+
+            // Color states
+            timeEl.className = 'time';
+            barEl.className = 'countdown-bar-fill';
+            if (pct <= 20) {
+                timeEl.classList.add('danger');
+                barEl.classList.add('danger');
+            } else if (pct <= 40) {
+                timeEl.classList.add('warning');
+                barEl.classList.add('warning');
+            }
+
+            if (diff <= 0) {
+                clearInterval(countdownInterval);
+                timeEl.textContent = '00:00';
+                barEl.style.width = '0%';
+                showExpired();
+            }
+        }, 1000);
+    }
+
+    function showExpired() {
+        document.getElementById('qrImageContainer').classList.add('expired');
+        document.getElementById('qrExpiredOverlay').classList.add('show');
+        document.getElementById('btnDownloadQR').disabled = true;
+        document.getElementById('btnDownloadQR').style.opacity = '0.5';
+    }
+
+    function regenerateQR() {
+        var btn = document.getElementById('btnRegenerate');
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang tạo...';
+        btn.disabled = true;
+
+        // Show loading
+        document.getElementById('qrExpiredOverlay').classList.remove('show');
+        document.getElementById('qrImageContainer').classList.remove('expired');
+        var loadingEl = document.getElementById('qrLoadingOverlay');
+        loadingEl.classList.remove('hidden');
+        loadingEl.querySelector('span').textContent = 'Đang tạo mã QR mới...';
+
+        $.ajax({
+            url: '@Url.Action("GenerateQRData", "ThanhToan")/' + maDon,
+            type: 'POST',
+            success: function (res) {
+                if (res.success) {
+                    // Update QR image
+                    var img = document.getElementById('qrImage');
+                    img.onload = function () {
+                        loadingEl.classList.add('hidden');
+                    };
+                    img.src = res.qrImageUrl;
+
+                    // Update info
+                    document.getElementById('infoAmount').textContent = res.soTien + ' đ';
+                    document.getElementById('infoContent').textContent = res.noiDung;
+
+                    // Reset countdown
+                    expiresAt = new Date(res.thoiGianHetHan);
+                    clearInterval(countdownInterval);
+                    startCountdown();
+
+                    // Reset download button
+                    document.getElementById('btnDownloadQR').disabled = false;
+                    document.getElementById('btnDownloadQR').style.opacity = '1';
+                } else {
+                    alert(res.message);
+                    loadingEl.classList.add('hidden');
+                    showExpired();
+                }
+                btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Tạo QR mới';
+                btn.disabled = false;
+            },
+            error: function () {
+                alert('Lỗi kết nối, vui lòng thử lại!');
+                loadingEl.classList.add('hidden');
+                showExpired();
+                btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Tạo QR mới';
+                btn.disabled = false;
+            }
+        });
+    }
+
+    function downloadQR() {
+        var img = document.getElementById('qrImage');
+        var canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        var link = document.createElement('a');
+        link.download = 'QR_DonHang_' + maDon + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
+
+    // Start on load
+    startCountdown();
+</script>
+}

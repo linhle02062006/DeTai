@@ -151,6 +151,9 @@
     </Compile>
     <Compile Include="Models\LoginViewModel.cs" />
     <Compile Include="Models\SanPhamViewModel.cs" />
+    <Compile Include="Models\OrderPaymentViewModel.cs" />
+    <Compile Include="App_Start\AuthorizeSessionAttribute.cs" />
+    <Compile Include="App_Start\BankConfig.cs" />
     <Compile Include="Models\SanPham.LoaiHang.cs" />
     <Compile Include="Models\Model1.Context.cs">
       <AutoGen>True</AutoGen>
@@ -265,6 +268,7 @@
     <Content Include="Views\SanPham\Edit.cshtml" />
     <Content Include="Views\SanPham\Delete.cshtml" />
     <Content Include="Views\ThanhToan\Index.cshtml" />
+    <Content Include="Views\ThanhToan\QRPayment.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

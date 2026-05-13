@@ -87,14 +87,143 @@
     .bank-info-panel {
         background-color: #061A1C;
         border: 1px solid #1E2C31;
-        border-radius: 8px;
-        padding: 16px;
+        border-radius: 12px;
+        padding: 20px;
         margin-top: 16px;
         display: none;
         color: #A1A1AA;
     }
     .bank-info-panel strong {
         color: #FFFFFF;
+    }
+    /* QR Loading */
+    .qr-loading-box {
+        text-align: center;
+        padding: 32px 0;
+    }
+    .qr-spinner {
+        width: 40px; height: 40px;
+        border: 3px solid #1E2C31;
+        border-top-color: #36F4A4;
+        border-radius: 50%;
+        animation: qrSpin .7s linear infinite;
+        margin: 0 auto 12px;
+    }
+    @@keyframes qrSpin { to { transform: rotate(360deg); } }
+    .qr-loading-box span {
+        color: #A1A1AA;
+        font-size: .85rem;
+    }
+    /* QR Image */
+    .qr-image-box { text-align: center; }
+    .qr-img-wrap {
+        position: relative;
+        display: inline-block;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+        margin-bottom: 16px;
+    }
+    .qr-img-wrap img {
+        max-width: 100%;
+        width: 280px;
+        height: auto;
+        display: block;
+        transition: filter .4s;
+    }
+    .qr-img-wrap.expired img {
+        filter: blur(5px) grayscale(70%);
+    }
+    /* Expired overlay */
+    .qr-expired-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,.6);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        z-index: 5;
+    }
+    .qr-expired-overlay.show { display: flex; }
+    .qr-expired-overlay i { font-size: 36px; color: #fbbf24; margin-bottom: 6px; }
+    .qr-expired-overlay p { color: #fff; font-weight: 600; margin: 0 0 12px; font-size: .9rem; }
+    .btn-regen {
+        background: linear-gradient(135deg, #f59e0b, #f97316);
+        color: #fff;
+        border: none;
+        padding: 8px 22px;
+        border-radius: 9999px;
+        font-weight: 600;
+        font-size: .85rem;
+        cursor: pointer;
+        transition: transform .15s;
+    }
+    .btn-regen:hover { transform: scale(1.05); }
+    /* Bank info rows */
+    .qr-bank-info {
+        text-align: left;
+        margin-bottom: 14px;
+    }
+    .qr-info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid #1E2C31;
+        font-size: .82rem;
+    }
+    .qr-info-row:last-child { border-bottom: none; }
+    .qr-info-row span { color: #A1A1AA; }
+    .qr-info-row strong { color: #FFFFFF; text-align: right; word-break: break-all; }
+    /* Countdown */
+    .qr-countdown {
+        text-align: center;
+        margin-bottom: 14px;
+    }
+    .countdown-track {
+        height: 4px;
+        background: #1E2C31;
+        border-radius: 2px;
+        overflow: hidden;
+        margin-bottom: 6px;
+    }
+    .countdown-fill {
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, #36F4A4, #3b82f6);
+        border-radius: 2px;
+        transition: width 1s linear;
+    }
+    .countdown-fill.warning { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .countdown-fill.danger { background: #ef4444; }
+    .countdown-time {
+        font-weight: 700;
+        color: #36F4A4;
+    }
+    .countdown-time.warning { color: #f59e0b; }
+    .countdown-time.danger { color: #ef4444; }
+    .qr-countdown small { color: #A1A1AA; font-size: .8rem; }
+    /* Download btn */
+    .btn-download-qr {
+        background: transparent;
+        color: #36F4A4;
+        border: 1px solid #36F4A4;
+        padding: 8px 0;
+        border-radius: 9999px;
+        font-weight: 500;
+        font-size: .85rem;
+        cursor: pointer;
+        width: 100%;
+        transition: all .15s;
+    }
+    .btn-download-qr:hover {
+        background: #36F4A4;
+        color: #000;
+    }
+    .btn-download-qr:disabled {
+        opacity: .4;
+        cursor: not-allowed;
     }
     .product-row td {
         vertical-align: middle;
@@ -134,6 +263,9 @@
         <i class="bi bi-arrow-left"></i> Quay lại
     </a>
 </div>
+
+@* [FIX C-02] CSRF Token cho AJAX requests *@
+@Html.AntiForgeryToken()
 
 <div class="row">
     <!-- CỘT TRÁI: THÔNG TIN & SẢN PHẨM -->
@@ -236,13 +368,65 @@
                 </label>
             </div>
 
-            <!-- Panel thông tin ngân hàng -->
+            <!-- Panel QR Chuyển khoản VietQR -->
             <div id="bankInfoPanel" class="bank-info-panel">
-                <h6 class="fw-bold mb-2"><i class="bi bi-info-circle"></i> Thông tin chuyển khoản</h6>
-                <p class="mb-1 small">Ngân hàng: <strong>Vietcombank</strong></p>
-                <p class="mb-1 small">Số tài khoản: <strong class="fs-6">0123 456 789</strong></p>
-                <p class="mb-1 small">Chủ tài khoản: <strong>QUAN LY DON HANG</strong></p>
-                <p class="mb-0 small text-danger"><i class="bi bi-exclamation-triangle"></i> Đơn hàng sẽ chuyển sang "Đã thanh toán" sau khi xác nhận.</p>
+                <!-- QR Loading -->
+                <div id="qrLoadingOverlay" class="qr-loading-box">
+                    <div class="qr-spinner"></div>
+                    <span>Đang tạo mã QR...</span>
+                </div>
+
+                <!-- QR Image -->
+                <div class="qr-image-box" id="qrImageBox" style="display:none;">
+                    <div class="qr-img-wrap" id="qrImgWrap">
+                        <img id="qrImage" src="" alt="VietQR" />
+                        <!-- Expired overlay -->
+                        <div class="qr-expired-overlay" id="qrExpiredOverlay">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <p>Mã QR đã hết hạn</p>
+                            <button type="button" class="btn-regen" onclick="regenerateQR()">
+                                <i class="bi bi-arrow-repeat"></i> Tạo QR mới
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bank Info -->
+                    <div class="qr-bank-info">
+                        <div class="qr-info-row">
+                            <span>Ngân hàng</span>
+                            <strong>MB Bank</strong>
+                        </div>
+                        <div class="qr-info-row">
+                            <span>Số tài khoản</span>
+                            <strong>000011176666</strong>
+                        </div>
+                        <div class="qr-info-row">
+                            <span>Chủ tài khoản</span>
+                            <strong>LE HOAI LINH</strong>
+                        </div>
+                        <div class="qr-info-row">
+                            <span>Số tiền</span>
+                            <strong class="text-primary" id="qrAmount">0đ</strong>
+                        </div>
+                        <div class="qr-info-row">
+                            <span>Nội dung CK</span>
+                            <strong id="qrContent">—</strong>
+                        </div>
+                    </div>
+
+                    <!-- Countdown -->
+                    <div class="qr-countdown">
+                        <div class="countdown-track">
+                            <div class="countdown-fill" id="countdownBar"></div>
+                        </div>
+                        <small>QR hết hạn sau <span id="countdownTime" class="countdown-time">05:00</span></small>
+                    </div>
+
+                    <!-- Download -->
+                    <button type="button" class="btn-download-qr" id="btnDownloadQR" onclick="downloadQR()">
+                        <i class="bi bi-download"></i> Tải mã QR
+                    </button>
+                </div>
             </div>
 
             <button type="button" class="cohere-btn-primary w-100 mt-4" onclick="submitOrder()" id="btnSubmit">
@@ -351,13 +535,129 @@
             $('#summaryTotal').text(totalPrice.toLocaleString('vi-VN') + 'đ');
         }
 
+        // ===== QR VIETQR =====
+        var countdownInterval = null;
+        var qrExpiresAt = null;
+        var QR_DURATION = 300; // 5 phút
+
         function toggleBankInfo() {
             var method = $('input[name="paymentMethod"]:checked').val();
             if (method === 'Chuyển khoản') {
-                $('#bankInfoPanel').slideDown();
+                $('#bankInfoPanel').slideDown(300, function() {
+                    generateQR();
+                });
             } else {
                 $('#bankInfoPanel').slideUp();
+                clearInterval(countdownInterval);
             }
+        }
+
+        function buildQRUrl() {
+            var totalPrice = 0;
+            cart.forEach(function(item) {
+                totalPrice += (item.SoLuong * item.DonGia);
+            });
+
+            var khText = $('#maKH option:selected').text().split(' - ')[0] || '';
+            var noiDung = 'Thanh toan don hang ' + khText;
+            noiDung = noiDung.substring(0, 50); // VietQR max 50 chars
+
+            var url = 'https://img.vietqr.io/image/MB-000011176666-compact2.png';
+            var params = [];
+            if (totalPrice > 0) params.push('amount=' + Math.floor(totalPrice));
+            if (noiDung) params.push('addInfo=' + encodeURIComponent(noiDung));
+            params.push('accountName=' + encodeURIComponent('LE HOAI LINH'));
+            if (params.length > 0) url += '?' + params.join('&');
+
+            return { url: url, amount: totalPrice, noiDung: noiDung };
+        }
+
+        function generateQR() {
+            // Show loading, hide image
+            $('#qrLoadingOverlay').show();
+            $('#qrImageBox').hide();
+            $('#qrExpiredOverlay').removeClass('show');
+            $('#qrImgWrap').removeClass('expired');
+            $('#btnDownloadQR').prop('disabled', false);
+
+            var data = buildQRUrl();
+
+            // Update info text
+            $('#qrAmount').text(data.amount.toLocaleString('vi-VN') + 'đ');
+            $('#qrContent').text(data.noiDung);
+
+            var img = document.getElementById('qrImage');
+            img.onload = function() {
+                $('#qrLoadingOverlay').hide();
+                $('#qrImageBox').show();
+                startCountdown();
+            };
+            img.onerror = function() {
+                $('#qrLoadingOverlay find span').text('Lỗi tải QR...');
+            };
+            img.src = data.url;
+        }
+
+        function regenerateQR() {
+            clearInterval(countdownInterval);
+            generateQR();
+        }
+
+        function startCountdown() {
+            clearInterval(countdownInterval);
+            qrExpiresAt = new Date(Date.now() + QR_DURATION * 1000);
+
+            countdownInterval = setInterval(function() {
+                var now = new Date();
+                var diff = Math.max(0, Math.floor((qrExpiresAt - now) / 1000));
+                var pct = (diff / QR_DURATION) * 100;
+
+                var mins = Math.floor(diff / 60);
+                var secs = diff % 60;
+                var timeStr = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+
+                var timeEl = document.getElementById('countdownTime');
+                var barEl = document.getElementById('countdownBar');
+                if (!timeEl || !barEl) return;
+
+                timeEl.textContent = timeStr;
+                barEl.style.width = pct + '%';
+
+                // Color states
+                timeEl.className = 'countdown-time';
+                barEl.className = 'countdown-fill';
+                if (pct <= 20) {
+                    timeEl.classList.add('danger');
+                    barEl.classList.add('danger');
+                } else if (pct <= 40) {
+                    timeEl.classList.add('warning');
+                    barEl.classList.add('warning');
+                }
+
+                if (diff <= 0) {
+                    clearInterval(countdownInterval);
+                    timeEl.textContent = '00:00';
+                    barEl.style.width = '0%';
+                    // Show expired
+                    $('#qrImgWrap').addClass('expired');
+                    $('#qrExpiredOverlay').addClass('show');
+                    $('#btnDownloadQR').prop('disabled', true);
+                }
+            }, 1000);
+        }
+
+        function downloadQR() {
+            var img = document.getElementById('qrImage');
+            if (!img || !img.naturalWidth) return;
+            var canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            var link = document.createElement('a');
+            link.download = 'QR_ThanhToan.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
         }
 
         function submitOrder() {
@@ -388,11 +688,14 @@
             var btn = $('#btnSubmit');
             btn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm"></i> Đang xử lý...');
 
+            // [FIX C-02] Gửi CSRF token cùng AJAX request
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
             $.ajax({
                 url: '@Url.Action("CreateAjax", "DonHang")',
                 type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(payload),
+                contentType: 'application/x-www-form-urlencoded',
+                data: '__RequestVerificationToken=' + encodeURIComponent(token) + '&' + $.param(payload),
                 success: function (res) {
                     if (res.success) {
                         window.location.href = '@Url.Action("Index", "DonHang")';

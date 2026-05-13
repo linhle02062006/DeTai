@@ -11,6 +11,8 @@ namespace QuanLyDonHang.Controllers
     /// Controller xử lý chức năng đăng nhập / đăng xuất hệ thống.
     /// Sử dụng Session để lưu trạng thái đăng nhập.
     /// </summary>
+    /// [FIX H-01] AllowAnonymous — bỏ qua AuthorizeSessionAttribute global
+    [AllowAnonymous]
     public class LoginController : Controller
     {
         // ===== TÀI KHOẢN MẶC ĐỊNH (có thể thay bằng database) =====
